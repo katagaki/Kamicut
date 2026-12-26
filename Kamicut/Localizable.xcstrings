@@ -305,6 +305,40 @@
         }
       }
     },
+    "Document.UnreadableLayers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changes Can’t Be Saved"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更を保存できません"
+          }
+        }
+      }
+    },
+    "Document.UnreadableLayers.Message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some layers in this file couldn’t be read. Saving would erase them, so any changes you make won’t be saved."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このファイルには読み込めないレイヤーがあります。保存すると失われるため、変更は保存されません。"
+          }
+        }
+      }
+    },
     "Export.ColorMode" : {
       "extractionState" : "manual",
       "localizations" : {

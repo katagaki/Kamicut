@@ -17,6 +17,9 @@ final class CutDocument: @preconcurrency ReferenceFileDocument, ObservableObject
     /// The parsed document, stored nonisolated for init, then consumed by editorState.
     private var _initialDocument: EditorDocument?
 
+    /// Saving rewrites the whole package, which would erase layers that failed to load.
+    let hasUnreadableLayers: Bool
+
     /// Must be accessed on MainActor. Lazily created from _initialDocument if needed.
     @MainActor lazy var editorState: EditorState = {
         let state = EditorState()
@@ -32,14 +35,19 @@ final class CutDocument: @preconcurrency ReferenceFileDocument, ObservableObject
 
     nonisolated init() {
         self._initialDocument = nil
+        self.hasUnreadableLayers = false
     }
 
     /// Read an existing .cut package from disk.
     nonisolated init(configuration: ReadConfiguration) throws {
-        self._initialDocument = try Self.parseFileWrapper(configuration.file)
+        let (document, hasUnreadableLayers) = try Self.parseFileWrapper(configuration.file)
+        self._initialDocument = document
+        self.hasUnreadableLayers = hasUnreadableLayers
     }
 
-    private nonisolated static func parseFileWrapper(_ fileWrapper: FileWrapper) throws -> EditorDocument {
+    private nonisolated static func parseFileWrapper(
+        _ fileWrapper: FileWrapper
+    ) throws -> (document: EditorDocument, hasUnreadableLayers: Bool) {
         guard fileWrapper.isDirectory else {
             throw CocoaError(.fileReadCorruptFile)
         }
@@ -80,7 +88,9 @@ final class CutDocument: @preconcurrency ReferenceFileDocument, ObservableObject
         doc.layers = layers
         doc.spaceNumber = meta.spaceNumber
         doc.exportSettings = meta.exportSettings
-        return doc
+        let hasUnreadableBackground = backgroundImage == nil
+            && elementsDir?.fileWrappers?["background.json"] != nil
+        return (doc, hasUnreadableBackground || layers.count < manifest.layers.count)
     }
 
     private nonisolated static func loadBackgroundImage(
@@ -150,7 +160,8 @@ final class CutDocument: @preconcurrency ReferenceFileDocument, ObservableObject
     /// Produce a FileWrapper representing the .cut package.
     @MainActor
     func snapshot(contentType: UTType) throws -> FileWrapper {
-        try buildFileWrapper()
+        guard !hasUnreadableLayers else { throw CocoaError(.fileWriteUnknown) }
+        return try buildFileWrapper()
     }
 
     nonisolated func fileWrapper(
@@ -160,7 +171,11 @@ final class CutDocument: @preconcurrency ReferenceFileDocument, ObservableObject
         snapshot
     }
 
-    // MARK: - Build FileWrapper
+}
+
+// MARK: - Build FileWrapper
+
+extension CutDocument {
 
     @MainActor
     private func buildFileWrapper() throws -> FileWrapper {
