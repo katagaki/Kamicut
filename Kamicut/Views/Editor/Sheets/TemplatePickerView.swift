@@ -79,14 +79,6 @@ struct TemplatePickerView: View {
                         PixelFieldRow(title: "Common.Height", value: template.checkboxAreaSize.height)
                     }
                 }
-
-                // Header Font
-                Section("Template.HeaderFont") {
-                    FontPickerRow(
-                        selectedFontName: template.headerFontName,
-                        label: String(localized: "Common.Font")
-                    )
-                }
             }
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle(String(localized: "Toolbar.Template"))

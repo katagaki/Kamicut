@@ -1562,23 +1562,6 @@
         }
       }
     },
-    "Template.HeaderFont" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Header Font"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ヘッダーフォント"
-          }
-        }
-      }
-    },
     "Template.Inner" : {
       "extractionState" : "manual",
       "localizations" : {
