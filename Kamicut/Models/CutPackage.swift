@@ -70,6 +70,7 @@ nonisolated enum ElementPayload: Codable {
 /// Image element metadata stored in JSON; actual image data is in Assets/
 nonisolated struct ImageElementFile: Codable {
     var id: UUID
+    var customName: String?
     var assetFilename: String
     var position: CGPoint
     var scale: CGFloat
@@ -79,6 +80,7 @@ nonisolated struct ImageElementFile: Codable {
 
     init(from element: ImageElement, assetFilename: String) {
         self.id = element.id
+        self.customName = element.customName
         self.assetFilename = assetFilename
         self.position = element.position
         self.scale = element.scale

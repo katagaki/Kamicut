@@ -98,6 +98,7 @@ final class CutDocument: @preconcurrency ReferenceFileDocument, ObservableObject
         }
         return ImageElement(
             id: bgFile.id,
+            customName: bgFile.customName,
             imageData: imageData,
             position: bgFile.position,
             scale: bgFile.scale,
@@ -128,6 +129,7 @@ final class CutDocument: @preconcurrency ReferenceFileDocument, ObservableObject
                       let imageData = assetWrapper.regularFileContents else { continue }
                 let element = ImageElement(
                     id: imgFile.id,
+                    customName: imgFile.customName,
                     imageData: imageData,
                     position: imgFile.position,
                     scale: imgFile.scale,
