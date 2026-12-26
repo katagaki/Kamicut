@@ -458,6 +458,23 @@
         }
       }
     },
+    "Export.Failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t Export"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "書き出せませんでした"
+          }
+        }
+      }
+    },
     "Export.ExportAndShare" : {
       "extractionState" : "manual",
       "localizations" : {

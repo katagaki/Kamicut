@@ -7,6 +7,8 @@ struct ExportSheetView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.isInspectorPresentation) private var isInspector
 
+    @State private var exportFailed = false
+
     private let renderer = CircleCutRenderer()
 
     var body: some View {
@@ -19,53 +21,34 @@ struct ExportSheetView: View {
 
     private var exportContent: some View {
         Form {
-                // Preview
                 Section {
                     HStack {
                         Spacer()
-                        if let exported = editor.exportedImage {
-                            Image(uiImage: exported)
+                        if let preview = renderer.render(document: editor.document) {
+                            Image(uiImage: preview)
                                 .resizable()
                                 .scaledToFit()
                                 .frame(maxHeight: 200)
                                 .cornerRadius(4)
-                        } else {
-                            let preview = renderer.render(document: editor.document)
-                            if let preview {
-                                Image(uiImage: preview)
-                                    .resizable()
-                                    .scaledToFit()
-                                    .frame(maxHeight: 200)
-                                    .cornerRadius(4)
-                            }
                         }
                         Spacer()
                     }
                     .listRowBackground(Color.clear)
                 }
 
-                // Export button
                 Section {
                     Button {
-                        Task { await doExport() }
+                        export()
                     } label: {
                         HStack {
                             Spacer()
-                            if editor.isExporting {
-                                ProgressView()
-                                    .padding(.trailing, 8)
-                                Text("Export.Rendering")
-                            } else {
-                                Label("Export.Export", systemImage: "square.and.arrow.up")
-                                    .fontWeight(.semibold)
-                            }
+                            Label("Export.Export", systemImage: "square.and.arrow.up")
+                                .fontWeight(.semibold)
                             Spacer()
                         }
                     }
-                    .disabled(editor.isExporting)
                 }
 
-                // Format
                 Section("Export.Format") {
                     Picker("Export.FileFormat", selection: $editor.document.exportSettings.format) {
                         ForEach(ExportFormat.allCases) { format in
@@ -85,7 +68,6 @@ struct ExportSheetView: View {
                     }
                 }
 
-                // Color Mode
                 Section("Export.ColorMode") {
                     Picker("Export.ColorMode", selection: $editor.document.exportSettings.colorMode) {
                         ForEach(ExportColorMode.allCases) { mode in
@@ -95,7 +77,6 @@ struct ExportSheetView: View {
                     .pickerStyle(.segmented)
                 }
 
-                // Resolution
                 Section("Export.Resolution") {
                     Picker("Export.Resolution", selection: $editor.document.exportSettings.resolution) {
                         ForEach(ExportResolution.allCases) { res in
@@ -113,38 +94,37 @@ struct ExportSheetView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                if #available(iOS 26, *) {
-                    Button(role: .close) { dismiss() }
-                } else {
-                    Button(role: .cancel) { dismiss() } label: { Text("Common.Close") }
-                }
+                Button(role: .close) { dismiss() }
             }
+        }
+        .alert("Export.Failed", isPresented: $exportFailed) {
+            Button(role: .close) {}
         }
     }
 
-    private func doExport() async {
-        guard let image = await editor.exportImage(renderer: renderer) else { return }
+    private func export() {
+        guard let image = renderer.render(document: editor.document) else { return }
         let settings = editor.exportSettings
-        let activityItems: [Any]
-        if settings.format == .jpg {
-            let data = image.jpegData(compressionQuality: settings.jpegQuality) ?? Data()
-            activityItems = [data]
-        } else {
-            activityItems = [image]
+        let circleName = editor.document.circleName
+            .components(separatedBy: CharacterSet(charactersIn: "/:")).joined(separator: "-")
+        let name = circleName.isEmpty ? String(localized: "Projects.Untitled") : circleName
+        let url = URL.temporaryDirectory.appending(path: "\(name).\(settings.format.fileExtension)")
+        do {
+            try renderer.encodedData(for: image, settings: settings).write(to: url)
+        } catch {
+            exportFailed = true
+            return
         }
-        await MainActor.run {
-            let activityController = UIActivityViewController(
-                activityItems: activityItems, applicationActivities: nil
-            )
-            if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-               let root = windowScene.windows.first?.rootViewController {
-                var presenter = root
-                while let presented = presenter.presentedViewController {
-                    presenter = presented
-                }
-                activityController.popoverPresentationController?.sourceView = presenter.view
-                presenter.present(activityController, animated: true)
+
+        let activityController = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
+           let root = windowScene.windows.first?.rootViewController {
+            var presenter = root
+            while let presented = presenter.presentedViewController {
+                presenter = presented
             }
+            activityController.popoverPresentationController?.sourceView = presenter.view
+            presenter.present(activityController, animated: true)
         }
     }
 }
