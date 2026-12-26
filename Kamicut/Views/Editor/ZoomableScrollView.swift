@@ -3,8 +3,6 @@ import SwiftUI
 /// A UIScrollView-backed zoomable container that provides native
 /// pinch-to-zoom with correct anchor point behavior.
 struct ZoomableScrollView<Content: View>: UIViewRepresentable {
-    var minZoom: CGFloat
-    var maxZoom: CGFloat
     /// Extra bottom inset (e.g. for a toolbar that overlaps the scroll view).
     var additionalBottomInset: CGFloat
     /// The size to fit into view on initial zoom (e.g. the actual canvas, not the full scrollable content).
@@ -13,19 +11,6 @@ struct ZoomableScrollView<Content: View>: UIViewRepresentable {
     var zoomResetToken: Int
     @ViewBuilder var content: () -> Content
 
-    init(minZoom: CGFloat = 0.1, maxZoom: CGFloat = 10.0,
-         additionalBottomInset: CGFloat = 0,
-         focalSize: CGSize? = nil,
-         zoomResetToken: Int = 0,
-         @ViewBuilder content: @escaping () -> Content) {
-        self.minZoom = minZoom
-        self.maxZoom = maxZoom
-        self.additionalBottomInset = additionalBottomInset
-        self.focalSize = focalSize
-        self.zoomResetToken = zoomResetToken
-        self.content = content
-    }
-
     func makeCoordinator() -> Coordinator {
         Coordinator()
     }
@@ -33,8 +18,8 @@ struct ZoomableScrollView<Content: View>: UIViewRepresentable {
     func makeUIView(context: Context) -> LayoutAwareScrollView {
         let scrollView = LayoutAwareScrollView()
         scrollView.delegate = context.coordinator
-        scrollView.minimumZoomScale = minZoom
-        scrollView.maximumZoomScale = maxZoom
+        scrollView.minimumZoomScale = 0.1
+        scrollView.maximumZoomScale = 10
         scrollView.bouncesZoom = true
         scrollView.showsHorizontalScrollIndicator = true
         scrollView.showsVerticalScrollIndicator = true
@@ -56,15 +41,15 @@ struct ZoomableScrollView<Content: View>: UIViewRepresentable {
         let coordinator = context.coordinator
         coordinator.hostingController.rootView = content()
 
-        scrollView.minimumZoomScale = minZoom
-        scrollView.maximumZoomScale = maxZoom
-
         // Size the hosted view to its intrinsic SwiftUI size, only update if changed
         let size = coordinator.hostingController.sizeThatFits(in: CGSize(width: CGFloat.greatestFiniteMagnitude,
                                                                          height: CGFloat.greatestFiniteMagnitude))
-        if coordinator.hostingController.view.bounds.size != size {
-            coordinator.hostingController.view.frame = CGRect(origin: .zero, size: size)
-            scrollView.contentSize = size
+        if let view = coordinator.hostingController.view, view.bounds.size != size {
+            // The zoom transform makes `frame` unusable for sizing here
+            let zoom = scrollView.zoomScale
+            view.bounds.size = size
+            view.center = CGPoint(x: size.width * zoom / 2, y: size.height * zoom / 2)
+            scrollView.contentSize = CGSize(width: size.width * zoom, height: size.height * zoom)
         }
 
         coordinator.additionalBottomInset = additionalBottomInset
