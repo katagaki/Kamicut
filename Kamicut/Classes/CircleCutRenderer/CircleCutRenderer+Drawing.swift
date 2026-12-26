@@ -1,4 +1,4 @@
-import UIKit
+import SwiftUI
 
 // MARK: - Drawing Helpers
 
@@ -50,7 +50,7 @@ extension CircleCutRenderer {
         context.translateBy(x: centerX, y: centerY)
         context.rotate(by: element.rotation * .pi / 180)
 
-        let attrs = buildTextAttributes(element: element, font: font)
+        let attrs = Self.buildTextAttributes(element: element, font: font)
         let str = element.content as NSString
         let size = str.size(withAttributes: attrs)
         str.draw(at: CGPoint(x: -size.width / 2, y: -size.height / 2), withAttributes: attrs)
@@ -61,22 +61,24 @@ extension CircleCutRenderer {
     func drawShapeElement(_ element: ShapeElement, canvasSize: CGSize, context: CGContext) {
         let centerX = element.position.x * canvasSize.width
         let centerY = element.position.y * canvasSize.height
-        let width = element.size.width * canvasSize.width * element.scale
-        let height = element.size.height * canvasSize.height * element.scale
+        let rawW = element.size.width * canvasSize.width * element.scale
+        let rawH = element.size.height * canvasSize.height * element.scale
+        let side = min(rawW, rawH)
+        let width = element.shapeKind.aspectLocked ? side : rawW
+        let height = element.shapeKind.aspectLocked ? side : rawH
         let rect = CGRect(x: -width / 2, y: -height / 2, width: width, height: height)
 
         context.saveGState()
         context.translateBy(x: centerX, y: centerY)
         context.rotate(by: element.rotation * .pi / 180)
 
-        let path = shapePath(for: element.shapeKind, in: rect, width: width, height: height)
-
-        context.addPath(path)
+        context.addPath(shapePath(for: element.shapeKind, in: rect))
         context.setFillColor(element.fillColor.uiColor.cgColor)
         context.fillPath()
 
         if element.strokeWidth > 0 {
-            context.addPath(path)
+            // Matches the canvas, whose strokeBorder stays inside the frame
+            context.addPath(shapePath(for: element.shapeKind, in: rect, inset: element.strokeWidth / 2))
             context.setStrokeColor(element.strokeColor.uiColor.cgColor)
             context.setLineWidth(element.strokeWidth)
             context.strokePath()
@@ -85,9 +87,9 @@ extension CircleCutRenderer {
         context.restoreGState()
     }
 
-    // MARK: - Private Helpers
+    // MARK: - Helpers
 
-    private func buildTextAttributes(element: TextElement, font: UIFont) -> [NSAttributedString.Key: Any] {
+    static func buildTextAttributes(element: TextElement, font: UIFont) -> [NSAttributedString.Key: Any] {
         var attrs: [NSAttributedString.Key: Any] = [
             .font: font,
             .foregroundColor: element.color.uiColor
@@ -106,23 +108,16 @@ extension CircleCutRenderer {
         return attrs
     }
 
-    private func shapePath(for kind: ShapeKind, in rect: CGRect, width: CGFloat, height: CGFloat) -> CGPath {
-        switch kind {
-        case .square, .rectangle:
-            return CGPath(rect: rect, transform: nil)
-        case .circle:
-            let side = min(width, height)
-            return CGPath(ellipseIn: CGRect(x: -side / 2, y: -side / 2, width: side, height: side), transform: nil)
-        case .ellipse:
-            return CGPath(ellipseIn: rect, transform: nil)
-        case .triangle:
-            return trianglePath(in: rect)
-        case .star:
-            return starPath(in: rect, points: 5)
-        case .pentagon:
-            return polygonPath(in: rect, sides: 5)
-        case .hexagon:
-            return polygonPath(in: rect, sides: 6)
+    private func shapePath(for kind: ShapeKind, in rect: CGRect, inset: CGFloat = 0) -> CGPath {
+        let shape: any InsettableShape = switch kind {
+        case .square, .rectangle: Rectangle()
+        case .circle: Circle()
+        case .ellipse: Ellipse()
+        case .triangle: TriangleShape()
+        case .star: StarShape()
+        case .pentagon: PolygonShape(sides: 5)
+        case .hexagon: PolygonShape(sides: 6)
         }
+        return shape.inset(by: inset).path(in: rect).cgPath
     }
 }

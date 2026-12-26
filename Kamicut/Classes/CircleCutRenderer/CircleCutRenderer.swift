@@ -1,4 +1,4 @@
-import UIKit
+import SwiftUI
 
 // MARK: - Circle Cut Renderer
 
@@ -38,7 +38,7 @@ final class CircleCutRenderer {
             drawTextAreaBackground(template: template, layout: layout, context: cgCtx)
             drawCheckboxArea(template: template, layout: layout, context: cgCtx)
             drawBorders(template: template, layout: layout, canvasSize: canvasSize, context: cgCtx)
-            drawSpaceNumberOverlay(document: document, template: template, layout: layout, context: cgCtx)
+            drawSpaceNumberOverlay(document: document, template: template, layout: layout)
         }
     }
 
@@ -199,7 +199,7 @@ final class CircleCutRenderer {
     }
 
     private func drawSpaceNumberOverlay(
-        document: EditorDocument, template: CircleCutTemplate, layout: CanvasLayout, context: CGContext
+        document: EditorDocument, template: CircleCutTemplate, layout: CanvasLayout
     ) {
         guard !document.spaceNumber.text.isEmpty else { return }
         let spaceNum = document.spaceNumber
@@ -209,8 +209,7 @@ final class CircleCutRenderer {
             spaceNum,
             template: template,
             layout: layout,
-            textContentRect: textContentRect,
-            context: context
+            textContentRect: textContentRect
         )
     }
 
@@ -245,39 +244,31 @@ final class CircleCutRenderer {
         _ spaceNum: SpaceNumberInfo,
         template: CircleCutTemplate,
         layout: CanvasLayout,
-        textContentRect: CGRect,
-        context: CGContext
+        textContentRect: CGRect
     ) {
+        let imageContentRect = layout.imageAreaRect.insetBy(dx: 8, dy: 8)
         switch spaceNum.position {
         case .textArea:
             guard template.textAreaEnabled else { return }
-            drawSpaceNumber(spaceNum, in: textContentRect, context: context)
+            drawSpaceNumber(spaceNum, in: textContentRect)
         case .textAreaLeading:
             guard template.textAreaEnabled else { return }
             let rect = CGRect(x: textContentRect.minX + 8, y: textContentRect.minY,
                               width: textContentRect.width / 2, height: textContentRect.height)
-            drawSpaceNumber(spaceNum, in: rect, context: context, alignment: .left)
+            drawSpaceNumber(spaceNum, in: rect, alignment: .left)
         case .textAreaTrailing:
             guard template.textAreaEnabled else { return }
             let rect = CGRect(x: textContentRect.midX, y: textContentRect.minY,
                               width: textContentRect.width / 2 - 8, height: textContentRect.height)
-            drawSpaceNumber(spaceNum, in: rect, context: context, alignment: .right)
+            drawSpaceNumber(spaceNum, in: rect, alignment: .right)
         case .imageTopLeft:
-            let rect = CGRect(x: layout.imageAreaRect.minX + 8, y: layout.imageAreaRect.minY + 8,
-                              width: layout.imageAreaRect.width / 2, height: 50)
-            drawSpaceNumber(spaceNum, in: rect, context: context, alignment: .left)
+            drawSpaceNumber(spaceNum, in: imageContentRect, alignment: .left, verticalAlignment: .top)
         case .imageTopRight:
-            let rect = CGRect(x: layout.imageAreaRect.midX, y: layout.imageAreaRect.minY + 8,
-                              width: layout.imageAreaRect.width / 2 - 8, height: 50)
-            drawSpaceNumber(spaceNum, in: rect, context: context, alignment: .right)
+            drawSpaceNumber(spaceNum, in: imageContentRect, alignment: .right, verticalAlignment: .top)
         case .imageBottomLeft:
-            let rect = CGRect(x: layout.imageAreaRect.minX + 8, y: layout.imageAreaRect.maxY - 58,
-                              width: layout.imageAreaRect.width / 2, height: 50)
-            drawSpaceNumber(spaceNum, in: rect, context: context, alignment: .left)
+            drawSpaceNumber(spaceNum, in: imageContentRect, alignment: .left, verticalAlignment: .bottom)
         case .imageBottomRight:
-            let rect = CGRect(x: layout.imageAreaRect.midX, y: layout.imageAreaRect.maxY - 58,
-                              width: layout.imageAreaRect.width / 2 - 8, height: 50)
-            drawSpaceNumber(spaceNum, in: rect, context: context, alignment: .right)
+            drawSpaceNumber(spaceNum, in: imageContentRect, alignment: .right, verticalAlignment: .bottom)
         }
     }
 }

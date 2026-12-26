@@ -1,11 +1,12 @@
-import UIKit
+import SwiftUI
 
 // MARK: - Space Number Drawing
 
 extension CircleCutRenderer {
 
     func drawSpaceNumber(
-        _ info: SpaceNumberInfo, in rect: CGRect, context: CGContext, alignment: NSTextAlignment = .center
+        _ info: SpaceNumberInfo, in rect: CGRect,
+        alignment: NSTextAlignment = .center, verticalAlignment: VerticalAlignment = .center
     ) {
         let font = UIFont(name: info.fontName, size: info.fontSize) ?? UIFont.boldSystemFont(ofSize: info.fontSize)
         let attrs: [NSAttributedString.Key: Any] = [
@@ -23,7 +24,15 @@ extension CircleCutRenderer {
         default:
             xPos = rect.minX + (rect.width - size.width) / 2
         }
-        let yPos = rect.minY + (rect.height - size.height) / 2
+        let yPos: CGFloat
+        switch verticalAlignment {
+        case .top:
+            yPos = rect.minY
+        case .bottom:
+            yPos = rect.maxY - size.height
+        default:
+            yPos = rect.minY + (rect.height - size.height) / 2
+        }
         str.draw(at: CGPoint(x: xPos, y: yPos), withAttributes: attrs)
     }
 }
