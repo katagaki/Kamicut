@@ -15,7 +15,7 @@ nonisolated(unsafe) private let _imageCache = NSCache<NSData, UIImage>()
 
 // MARK: - Image Element
 
-nonisolated struct ImageElement: Identifiable, Codable, Equatable {
+nonisolated struct ImageElement: Identifiable, Equatable {
     var id: UUID = UUID()
     var customName: String?
     var imageData: Data
@@ -135,7 +135,7 @@ nonisolated struct ShapeElement: Identifiable, Codable, Equatable {
 
 // MARK: - Canvas Layer
 
-nonisolated enum CanvasLayer: Identifiable, Codable, Equatable {
+nonisolated enum CanvasLayer: Identifiable, Equatable {
     case image(ImageElement)
     case text(TextElement)
     case shape(ShapeElement)
