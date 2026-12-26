@@ -9,11 +9,13 @@ struct SquiggleEditorView: View {
     var editor: EditorState
     @Environment(\.dismiss) private var dismiss
 
-    @State private var canvasView = PKCanvasView()
+    @State private var canvasView: PKCanvasView = SquiggleCanvasView()
     @State private var activeTool: SquiggleTool = .pencil
     @State private var strokeColor: Color = .black
     @State private var strokeWidth: CGFloat = 3.0
     @State private var hasStrokes: Bool = false
+    @State private var canUndo: Bool = false
+    @State private var canRedo: Bool = false
     @State private var backgroundSnapshot: UIImage?
 
     enum SquiggleTool {
@@ -38,7 +40,7 @@ struct SquiggleEditorView: View {
                     activeTool: $activeTool,
                     strokeColor: $strokeColor,
                     strokeWidth: $strokeWidth,
-                    hasStrokes: $hasStrokes,
+                    onDrawingChange: updateUndoState,
                     canvasSize: editor.document.template.canvasSize
                 )
             }
@@ -52,39 +54,29 @@ struct SquiggleEditorView: View {
             .toolbarRole(.navigationStack)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarLeading) {
-                    if #available(iOS 26, *) {
-                        Button(role: .cancel) { dismiss() }
-                    } else {
-                        Button(String(localized: "Common.Cancel")) { dismiss() }
-                    }
+                    Button(role: .cancel) { dismiss() }
 
                     Button {
                         canvasView.undoManager?.undo()
+                        updateUndoState()
                     } label: {
                         Image(systemName: "arrow.uturn.backward")
                     }
-                    .disabled(!(canvasView.undoManager?.canUndo ?? false))
+                    .disabled(!canUndo)
 
                     Button {
                         canvasView.undoManager?.redo()
+                        updateUndoState()
                     } label: {
                         Image(systemName: "arrow.uturn.forward")
                     }
-                    .disabled(!(canvasView.undoManager?.canRedo ?? false))
+                    .disabled(!canRedo)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    if #available(iOS 26, *) {
-                        Button(role: .confirm) {
-                            confirmDrawing()
-                        }
-                        .disabled(!hasStrokes)
-                    } else {
-                        Button(String(localized: "Squiggle.Done")) {
-                            confirmDrawing()
-                        }
-                        .fontWeight(.semibold)
-                        .disabled(!hasStrokes)
+                    Button(role: .confirm) {
+                        confirmDrawing()
                     }
+                    .disabled(!hasStrokes)
                 }
                 ToolbarItemGroup(placement: .bottomBar) {
                     toolSelector
@@ -98,7 +90,6 @@ struct SquiggleEditorView: View {
     private var toolSelector: some View {
         HStack(spacing: 20) {
             Spacer(minLength: 0)
-            // Pencil
             Button {
                 activeTool = .pencil
             } label: {
@@ -107,7 +98,6 @@ struct SquiggleEditorView: View {
                     .foregroundStyle(activeTool == .pencil ? Color.accentColor : .secondary)
             }
 
-            // Eraser
             Button {
                 activeTool = .eraser
             } label: {
@@ -118,13 +108,11 @@ struct SquiggleEditorView: View {
 
             Divider().frame(height: 24)
 
-            // Stroke color
             ColorPicker("", selection: $strokeColor, supportsOpacity: true)
                 .labelsHidden()
 
             Divider().frame(height: 24)
 
-            // Stroke width
             HStack(spacing: 8) {
                 Image(systemName: "lineweight")
                     .foregroundStyle(.secondary)
@@ -134,6 +122,14 @@ struct SquiggleEditorView: View {
 
             Spacer(minLength: 0)
         }
+    }
+
+    // MARK: - Undo
+
+    private func updateUndoState() {
+        hasStrokes = !canvasView.drawing.strokes.isEmpty
+        canUndo = canvasView.undoManager?.canUndo ?? false
+        canRedo = canvasView.undoManager?.canRedo ?? false
     }
 
     // MARK: - Confirm
@@ -156,16 +152,23 @@ struct SquiggleEditorView: View {
 
 // MARK: - PencilKit Canvas Representable
 
+/// Keeps stroke undo separate from the document's undo manager.
+final class SquiggleCanvasView: PKCanvasView {
+    private let strokeUndoManager = UndoManager()
+
+    override var undoManager: UndoManager? { strokeUndoManager }
+}
+
 struct SquiggleCanvasRepresentable: UIViewRepresentable {
     @Binding var canvasView: PKCanvasView
     @Binding var activeTool: SquiggleEditorView.SquiggleTool
     @Binding var strokeColor: Color
     @Binding var strokeWidth: CGFloat
-    @Binding var hasStrokes: Bool
+    let onDrawingChange: () -> Void
     let canvasSize: CGSize
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(hasStrokes: $hasStrokes)
+        Coordinator(onDrawingChange: onDrawingChange)
     }
 
     func makeUIView(context: Context) -> PKCanvasView {
@@ -199,14 +202,14 @@ struct SquiggleCanvasRepresentable: UIViewRepresentable {
     // MARK: - Coordinator
 
     class Coordinator: NSObject, PKCanvasViewDelegate {
-        var hasStrokes: Binding<Bool>
+        let onDrawingChange: () -> Void
 
-        init(hasStrokes: Binding<Bool>) {
-            self.hasStrokes = hasStrokes
+        init(onDrawingChange: @escaping () -> Void) {
+            self.onDrawingChange = onDrawingChange
         }
 
         func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
-            hasStrokes.wrappedValue = !canvasView.drawing.strokes.isEmpty
+            onDrawingChange()
         }
     }
 }
