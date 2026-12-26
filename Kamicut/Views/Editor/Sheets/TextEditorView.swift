@@ -8,13 +8,11 @@ struct TextPropertiesSections: View {
     @Binding var element: TextElement
 
     var body: some View {
-        // Content
         Section("TextEditor.Content") {
             TextField(String(localized: "TextEditor.TextPlaceholder"), text: $element.content, axis: .vertical)
                 .lineLimit(1...5)
         }
 
-        // Font & Size
         Section("TextEditor.Font") {
             FontPickerRow(selectedFontName: $element.fontName, label: String(localized: "Common.Font"))
             HStack {
@@ -31,12 +29,10 @@ struct TextPropertiesSections: View {
             }
         }
 
-        // Color
         Section("Common.Color") {
             ColorPickerRow(title: String(localized: "TextEditor.TextColor"), color: $element.color)
         }
 
-        // Outline
         Section("TextEditor.Outline") {
             Toggle("TextEditor.Outline", isOn: $element.outline.enabled.animation(.smooth.speed(2.0)))
             if element.outline.enabled {
@@ -50,41 +46,57 @@ struct TextPropertiesSections: View {
             }
         }
 
-        // Shadow
+        ShadowSection(shadow: $element.shadow)
+
+        RotationSection(rotation: $element.rotation)
+    }
+}
+
+// MARK: - Shared Sections
+
+struct ShadowSection: View {
+    @Binding var shadow: TextShadowStyle
+
+    var body: some View {
         Section("TextEditor.Shadow") {
-            Toggle("TextEditor.Shadow", isOn: $element.shadow.enabled.animation(.smooth.speed(2.0)))
-            if element.shadow.enabled {
-                ColorPickerRow(title: String(localized: "TextEditor.ShadowColor"), color: $element.shadow.color)
+            Toggle("TextEditor.Shadow", isOn: $shadow.enabled.animation(.smooth.speed(2.0)))
+            if shadow.enabled {
+                ColorPickerRow(title: String(localized: "TextEditor.ShadowColor"), color: $shadow.color)
                 HStack {
                     Text("TextEditor.Radius")
                     Spacer()
-                    Stepper("\(element.shadow.radius, specifier: "%.1f")",
-                            value: $element.shadow.radius, in: 0...20, step: 0.5)
+                    Stepper("\(shadow.radius, specifier: "%.1f")",
+                            value: $shadow.radius, in: 0...20, step: 0.5)
                 }
                 HStack {
                     Text("TextEditor.OffsetX")
                     Spacer()
-                    Stepper("\(element.shadow.offsetX, specifier: "%.1f")",
-                            value: $element.shadow.offsetX, in: -20...20, step: 0.5)
+                    Stepper("\(shadow.offsetX, specifier: "%.1f")",
+                            value: $shadow.offsetX, in: -20...20, step: 0.5)
                 }
                 HStack {
                     Text("TextEditor.OffsetY")
                     Spacer()
-                    Stepper("\(element.shadow.offsetY, specifier: "%.1f")",
-                            value: $element.shadow.offsetY, in: -20...20, step: 0.5)
+                    Stepper("\(shadow.offsetY, specifier: "%.1f")",
+                            value: $shadow.offsetY, in: -20...20, step: 0.5)
                 }
             }
         }
+    }
+}
 
-        // Rotation
+struct RotationSection: View {
+    @Binding var rotation: CGFloat
+
+    var body: some View {
         Section("TextEditor.Rotation") {
             HStack {
                 Text("TextEditor.Angle")
                 Spacer()
-                Text("\(Int(element.rotation))°")
+                Text("\(Int(rotation))°")
                     .foregroundStyle(.secondary)
             }
-            Slider(value: $element.rotation, in: -180...180, step: 1)
+            Slider(value: $rotation, in: -180...180, step: 1)
         }
     }
 }
@@ -127,13 +139,13 @@ struct FontPickerRow: View {
         }
         return fontName
     }
+}
 
-    private func styleName(from fontName: String, family: String) -> String {
-        let stripped = fontName
-            .replacingOccurrences(of: family.replacingOccurrences(of: " ", with: ""), with: "")
-            .replacingOccurrences(of: "-", with: "")
-        return stripped.isEmpty ? String(localized: "Fonts.Regular") : stripped
-    }
+private func styleName(from fontName: String, family: String) -> String {
+    let stripped = fontName
+        .replacingOccurrences(of: family.replacingOccurrences(of: " ", with: ""), with: "")
+        .replacingOccurrences(of: "-", with: "")
+    return stripped.isEmpty ? String(localized: "Fonts.Regular") : stripped
 }
 
 // MARK: - Font Picker Sheet
@@ -188,21 +200,10 @@ struct FontPickerSheet: View {
             .toolbarRole(.navigationStack)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    if #available(iOS 26, *) {
-                        Button(role: .close) { dismiss() }
-                    } else {
-                        Button(String(localized: "Common.Close")) { dismiss() }
-                    }
+                    Button(role: .close) { dismiss() }
                 }
             }
         }
-    }
-
-    private func styleName(from fontName: String, family: String) -> String {
-        let stripped = fontName
-            .replacingOccurrences(of: family.replacingOccurrences(of: " ", with: ""), with: "")
-            .replacingOccurrences(of: "-", with: "")
-        return stripped.isEmpty ? String(localized: "Fonts.Regular") : stripped
     }
 }
 
@@ -217,5 +218,24 @@ struct ColorPickerRow: View {
             get: { color.color },
             set: { color = CodableColor(color: $0) }
         ))
+    }
+}
+
+// MARK: - Pixel Field Row
+
+struct PixelFieldRow: View {
+    let title: LocalizedStringKey
+    @Binding var value: CGFloat
+
+    var body: some View {
+        HStack {
+            Text(title)
+            Spacer()
+            TextField(title, value: $value, format: FloatingPointFormatStyle<CGFloat>())
+                .keyboardType(.decimalPad)
+                .multilineTextAlignment(.trailing)
+                .frame(width: 80)
+            Text("Common.Px")
+        }
     }
 }

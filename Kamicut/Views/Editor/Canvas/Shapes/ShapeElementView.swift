@@ -28,7 +28,7 @@ struct ShapeElementView: View {
         let height = element.shapeKind.aspectLocked ? side : rawH
 
         ZStack {
-            shapeView
+            ShapeFigure(element: element, lineWidth: element.strokeWidth)
                 .frame(width: width, height: height)
                 .rotationEffect(.degrees(element.rotation))
 
@@ -172,12 +172,15 @@ struct ShapeElementView: View {
             y: newCy / canvasSize.height
         )
     }
+}
 
-    @ViewBuilder
-    private var shapeView: some View {
+struct ShapeFigure: View {
+    let element: ShapeElement
+    let lineWidth: CGFloat
+
+    var body: some View {
         let fill = element.fillColor.color
         let stroke = element.strokeColor.color
-        let lineWidth = element.strokeWidth
 
         switch element.shapeKind {
         case .square, .rectangle:

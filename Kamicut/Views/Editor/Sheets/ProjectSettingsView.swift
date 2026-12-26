@@ -21,7 +21,6 @@ struct ProjectSettingsView: View {
 
     private var settingsContent: some View {
         Form {
-                // Circle Info
                 Section(String(localized: "Document.CircleInfo")) {
                     TextField(String(localized: "Document.CircleName"), text: $editor.document.circleName)
                         .autocorrectionDisabled()
@@ -29,7 +28,6 @@ struct ProjectSettingsView: View {
                         .autocorrectionDisabled()
                 }
 
-                // Space Number Style
                 Section(String(localized: "SpaceNumber.Style")) {
                     Picker(String(localized: "Common.Position"), selection: $editor.document.spaceNumber.position) {
                         ForEach(SpaceNumberPosition.allCases, id: \.self) { pos in
@@ -52,115 +50,38 @@ struct ProjectSettingsView: View {
                     ColorPickerRow(title: String(localized: "Common.Color"), color: $editor.document.spaceNumber.color)
                 }
 
-                // Canvas Size
                 Section(String(localized: "Project.CanvasSize")) {
-                    HStack {
-                        Text("Common.Width")
-                        Spacer()
-                        TextField(
-                            "Common.Width",
-                            value: $editor.document.template.canvasSize.width,
-                            format: FloatingPointFormatStyle<CGFloat>()
-                        )
-                            .keyboardType(.decimalPad)
-                            .multilineTextAlignment(.trailing)
-                            .frame(width: 80)
-                        Text("Common.Px")
-                    }
-                    HStack {
-                        Text("Common.Height")
-                        Spacer()
-                        TextField(
-                            "Common.Height",
-                            value: $editor.document.template.canvasSize.height,
-                            format: FloatingPointFormatStyle<CGFloat>()
-                        )
-                            .keyboardType(.decimalPad)
-                            .multilineTextAlignment(.trailing)
-                            .frame(width: 80)
-                        Text("Common.Px")
-                    }
+                    PixelFieldRow(title: "Common.Width", value: $editor.document.template.canvasSize.width)
+                    PixelFieldRow(title: "Common.Height", value: $editor.document.template.canvasSize.height)
                 }
 
-                // Outer Outline
                 Section(String(localized: "Layers.OuterOutline")) {
-                    HStack {
-                        Text(String(localized: "Layers.Thickness"))
-                        Spacer()
-                        TextField(
-                            String(localized: "Layers.Thickness"),
-                            value: $editor.document.template.outerBorderThickness,
-                            format: FloatingPointFormatStyle<CGFloat>()
-                        )
-                        .keyboardType(.decimalPad)
-                        .multilineTextAlignment(.trailing)
-                        .frame(width: 80)
-                        Text("Common.Px")
-                    }
+                    PixelFieldRow(title: "Layers.Thickness", value: $editor.document.template.outerBorderThickness)
                     ColorPickerRow(
                         title: String(localized: "Common.Color"),
                         color: $editor.document.template.outerBorderColor
                     )
                 }
 
-                // Inner Outline
                 Section(String(localized: "Layers.InnerOutline")) {
-                    HStack {
-                        Text(String(localized: "Layers.Thickness"))
-                        Spacer()
-                        TextField(
-                            String(localized: "Layers.Thickness"),
-                            value: $editor.document.template.innerBorderThickness,
-                            format: FloatingPointFormatStyle<CGFloat>()
-                        )
-                        .keyboardType(.decimalPad)
-                        .multilineTextAlignment(.trailing)
-                        .frame(width: 80)
-                        Text("Common.Px")
-                    }
+                    PixelFieldRow(title: "Layers.Thickness", value: $editor.document.template.innerBorderThickness)
                     ColorPickerRow(
                         title: String(localized: "Common.Color"),
                         color: $editor.document.template.innerBorderColor
                     )
                 }
 
-                // Checkbox Area
                 Section(String(localized: "Layers.CheckboxArea")) {
                     Toggle(
                         String(localized: "Layers.CheckboxArea.Enabled"),
                         isOn: $editor.document.template.checkboxAreaEnabled
                     )
                     if editor.document.template.checkboxAreaEnabled {
-                        HStack {
-                            Text("Common.Width")
-                            Spacer()
-                            TextField(
-                                "Common.Width",
-                                value: $editor.document.template.checkboxAreaSize.width,
-                                format: FloatingPointFormatStyle<CGFloat>()
-                            )
-                                .keyboardType(.decimalPad)
-                                .multilineTextAlignment(.trailing)
-                                .frame(width: 80)
-                            Text("Common.Px")
-                        }
-                        HStack {
-                            Text("Common.Height")
-                            Spacer()
-                            TextField(
-                                "Common.Height",
-                                value: $editor.document.template.checkboxAreaSize.height,
-                                format: FloatingPointFormatStyle<CGFloat>()
-                            )
-                                .keyboardType(.decimalPad)
-                                .multilineTextAlignment(.trailing)
-                                .frame(width: 80)
-                            Text("Common.Px")
-                        }
+                        PixelFieldRow(title: "Common.Width", value: $editor.document.template.checkboxAreaSize.width)
+                        PixelFieldRow(title: "Common.Height", value: $editor.document.template.checkboxAreaSize.height)
                     }
                 }
 
-                // Text Area
                 Section(String(localized: "Layers.TextArea")) {
                     Toggle(
                         String(localized: "Layers.TextArea.Enabled"),
@@ -175,19 +96,7 @@ struct ProjectSettingsView: View {
                                 Text(pos.localizedName).tag(pos)
                             }
                         }
-                        HStack {
-                            Text("Common.Height")
-                            Spacer()
-                            TextField(
-                                "Common.Height",
-                                value: $editor.document.template.textAreaHeight,
-                                format: FloatingPointFormatStyle<CGFloat>()
-                            )
-                                .keyboardType(.decimalPad)
-                                .multilineTextAlignment(.trailing)
-                                .frame(width: 80)
-                            Text("Common.Px")
-                        }
+                        PixelFieldRow(title: "Common.Height", value: $editor.document.template.textAreaHeight)
                         Toggle(
                             String(localized: "Layers.TextArea.Transparent"),
                             isOn: $editor.document.template.textAreaTransparent
