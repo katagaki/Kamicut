@@ -57,10 +57,9 @@ nonisolated enum ExportResolution: Int, Codable, CaseIterable, Identifiable {
 
 // MARK: - Export Settings
 
-nonisolated struct ExportSettings: Codable {
+nonisolated struct ExportSettings: Codable, Equatable {
     var format: ExportFormat = .png
     var colorMode: ExportColorMode = .color
     var resolution: ExportResolution = .high
     var jpegQuality: Double = 0.9
-
 }

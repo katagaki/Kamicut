@@ -10,7 +10,7 @@ final class EditorState {
     // MARK: Document State
 
     var document: EditorDocument = EditorDocument() {
-        didSet { documentRevision += 1 }
+        didSet { registerUndo(from: oldValue) }
     }
 
     // MARK: Selection State
@@ -24,26 +24,13 @@ final class EditorState {
     var showTemplatePicker: Bool = false
     var showProjectSettings: Bool = false
     var showExportSheet: Bool = false
-    var showSpaceNumberEditor: Bool = false
     var showLayerManager: Bool = false
     var showSquiggleEditor: Bool = false
 
-    // MARK: Auto-Save Tracking
+    // MARK: Undo
 
-    /// Incremented on every document mutation to drive debounced auto-save.
-    var documentRevision: Int = 0
-
-    // MARK: Export State
-
-    var exportedImage: UIImage?
-    var isExporting: Bool = false
-
-    // MARK: - Template
-
-    var template: CircleCutTemplate {
-        get { document.template }
-        set { document.template = newValue }
-    }
+    @ObservationIgnored weak var undoManager: UndoManager?
+    @ObservationIgnored private var lastUndoStep: UndoStep?
 
     // MARK: - Bleed
 
@@ -84,11 +71,6 @@ final class EditorState {
         selectedShapeID = nil
     }
 
-    func removeOverlayImage(id: UUID) {
-        document.layers.removeAll { $0.id == id }
-        if selectedImageID == id { selectedImageID = nil }
-    }
-
     // MARK: - Text Elements
 
     func addTextElement() -> UUID {
@@ -100,11 +82,6 @@ final class EditorState {
         selectedImageID = nil
         selectedShapeID = nil
         return element.id
-    }
-
-    func removeTextElement(id: UUID) {
-        document.layers.removeAll { $0.id == id }
-        if selectedTextID == id { selectedTextID = nil }
     }
 
     // MARK: - Shape Elements
@@ -189,52 +166,46 @@ final class EditorState {
         set { document.exportSettings = newValue }
     }
 
-    // MARK: - Canvas Geometry
+    // MARK: - Undo
 
-    var canvasMM: CGSize { document.template.canvasSize }
+    private final class UndoStep {
+        let document: EditorDocument
+        var layerIDs: [UUID] = []
+        var lastChange: Date = .distantPast
 
-    func imageAreaMM() -> CGRect {
-        let template = document.template
-        let textH = template.textAreaEnabled ? template.textAreaHeight : 0
-        let imageY = (template.textAreaEnabled && template.textAreaPosition == .top) ? textH : 0.0
-        return CGRect(x: 0, y: imageY, width: template.canvasSize.width, height: template.canvasSize.height - textH)
+        init(document: EditorDocument) {
+            self.document = document
+        }
     }
 
-    func textAreaMM() -> CGRect? {
-        let template = document.template
-        guard template.textAreaEnabled else { return nil }
-        let textY = template.textAreaPosition == .top ? 0.0 : template.canvasSize.height - template.textAreaHeight
-        return CGRect(
-            x: 0,
-            y: textY,
-            width: template.canvasSize.width,
-            height: template.textAreaHeight
-        )
+    private func registerUndo(from previous: EditorDocument) {
+        guard let undoManager, document != previous else { return }
+        let layerIDs = document.layers.map(\.id)
+        let step: UndoStep
+        // Re-registering a merged step on every change is what marks the document as edited for autosave.
+        if !undoManager.isUndoing, !undoManager.isRedoing, let last = lastUndoStep,
+           last.layerIDs == layerIDs, Date().timeIntervalSince(last.lastChange) < 0.5 {
+            undoManager.removeAllActions(withTarget: last)
+            step = last
+        } else {
+            step = UndoStep(document: previous)
+        }
+        step.layerIDs = layerIDs
+        step.lastChange = Date()
+        lastUndoStep = step
+        undoManager.registerUndo(withTarget: step) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.restore(step)
+            }
+        }
     }
 
-    func checkboxAreaMM() -> CGRect? {
-        let template = document.template
-        guard template.checkboxAreaEnabled else { return nil }
-        return CGRect(origin: .zero, size: template.checkboxAreaSize)
-    }
-
-    // MARK: - Export
-
-    func exportImage(renderer: CircleCutRenderer) async -> UIImage? {
-        isExporting = true
-        defer { isExporting = false }
-        let image = renderer.render(document: document)
-        exportedImage = image
-        return image
-    }
-
-    // MARK: - Reset
-
-    func reset() {
-        document = EditorDocument()
-        selectedImageID = nil
-        selectedTextID = nil
-        selectedShapeID = nil
-        exportedImage = nil
+    private func restore(_ step: UndoStep) {
+        document = step.document
+        lastUndoStep = nil
+        let layerIDs = Set(document.layers.map(\.id))
+        if let id = selectedImageID, !layerIDs.contains(id) { selectedImageID = nil }
+        if let id = selectedTextID, !layerIDs.contains(id) { selectedTextID = nil }
+        if let id = selectedShapeID, !layerIDs.contains(id) { selectedShapeID = nil }
     }
 }

@@ -22,7 +22,6 @@ final class CutDocument: @preconcurrency ReferenceFileDocument, ObservableObject
         let state = EditorState()
         if let doc = _initialDocument {
             state.document = doc
-            state.documentRevision = 0
             _initialDocument = nil
         }
         return state

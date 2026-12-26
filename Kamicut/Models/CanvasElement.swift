@@ -15,17 +15,15 @@ nonisolated(unsafe) private let _imageCache = NSCache<NSData, UIImage>()
 
 // MARK: - Image Element
 
-nonisolated struct ImageElement: Identifiable, Codable {
+nonisolated struct ImageElement: Identifiable, Codable, Equatable {
     var id: UUID = UUID()
     var customName: String?
     var imageData: Data
     /// Position as fraction of canvas (0–1)
     var position: CGPoint = CGPoint(x: 0.5, y: 0.5)
-    /// Scale multiplier
     var scale: CGFloat = 1.0
     /// Rotation in degrees
     var rotation: CGFloat = 0.0
-    /// Whether this is the main background image
     var isBackground: Bool = false
     var shadow: TextShadowStyle = TextShadowStyle()
 
@@ -56,7 +54,7 @@ nonisolated struct TextOutlineStyle: Codable, Hashable {
     var width: CGFloat = 1.5
 }
 
-nonisolated struct TextElement: Identifiable, Codable {
+nonisolated struct TextElement: Identifiable, Codable, Equatable {
     var id: UUID = UUID()
     var customName: String?
     var content: String = ""
@@ -119,13 +117,12 @@ nonisolated enum ShapeKind: String, Codable, CaseIterable, Identifiable {
     }
 }
 
-nonisolated struct ShapeElement: Identifiable, Codable {
+nonisolated struct ShapeElement: Identifiable, Codable, Equatable {
     var id: UUID = UUID()
     var customName: String?
     var shapeKind: ShapeKind = .rectangle
     /// Position as fraction of canvas (0–1)
     var position: CGPoint = CGPoint(x: 0.5, y: 0.5)
-    /// Scale multiplier
     var scale: CGFloat = 1.0
     /// Rotation in degrees
     var rotation: CGFloat = 0.0
@@ -138,7 +135,7 @@ nonisolated struct ShapeElement: Identifiable, Codable {
 
 // MARK: - Canvas Layer
 
-nonisolated enum CanvasLayer: Identifiable, Codable {
+nonisolated enum CanvasLayer: Identifiable, Codable, Equatable {
     case image(ImageElement)
     case text(TextElement)
     case shape(ShapeElement)
@@ -206,7 +203,7 @@ nonisolated enum SpaceNumberPosition: String, Codable, CaseIterable {
     }
 }
 
-nonisolated struct SpaceNumberInfo: Codable {
+nonisolated struct SpaceNumberInfo: Codable, Equatable {
     var text: String = ""
     var position: SpaceNumberPosition = .textArea
     var fontName: String = "HiraginoSans-W6"

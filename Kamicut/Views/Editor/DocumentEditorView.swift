@@ -9,8 +9,8 @@ struct DocumentEditorView: View {
 
     var body: some View {
         EditorView(editor: document.editorState)
-            .onChange(of: document.editorState.documentRevision) {
-                undoManager?.registerUndo(withTarget: document) { _ in }
+            .onChange(of: undoManager, initial: true) {
+                document.editorState.undoManager = undoManager
             }
     }
 }

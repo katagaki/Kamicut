@@ -16,7 +16,7 @@ nonisolated enum TextAreaPosition: String, Codable, CaseIterable {
 
 // MARK: - Template
 
-nonisolated struct CircleCutTemplate: Identifiable, Hashable, Codable {
+nonisolated struct CircleCutTemplate: Identifiable, Codable, Equatable {
     var id: UUID = UUID()
     var name: String
     var displayName: String
@@ -24,7 +24,6 @@ nonisolated struct CircleCutTemplate: Identifiable, Hashable, Codable {
     // Canvas size in pixels
     var canvasSize: CGSize
 
-    // Borders
     var outerBorderThickness: CGFloat
     var outerBorderColor: CodableColor
     var innerBorderThickness: CGFloat
@@ -34,7 +33,6 @@ nonisolated struct CircleCutTemplate: Identifiable, Hashable, Codable {
     var checkboxAreaEnabled: Bool
     var checkboxAreaSize: CGSize
 
-    // Text area
     var textAreaEnabled: Bool
     var textAreaHeight: CGFloat
     var textAreaPosition: TextAreaPosition
@@ -42,7 +40,6 @@ nonisolated struct CircleCutTemplate: Identifiable, Hashable, Codable {
     var textAreaBorderThickness: CGFloat
     var textAreaHasTopBorder: Bool
 
-    // Header font name
     var headerFontName: String
 
     init(
@@ -115,14 +112,6 @@ nonisolated struct CircleCutTemplate: Identifiable, Hashable, Codable {
         textAreaBorderThickness = try container.decode(CGFloat.self, forKey: .textAreaBorderThickness)
         textAreaHasTopBorder = try container.decode(Bool.self, forKey: .textAreaHasTopBorder)
         headerFontName = try container.decode(String.self, forKey: .headerFontName)
-    }
-
-    static func == (lhs: CircleCutTemplate, rhs: CircleCutTemplate) -> Bool {
-        lhs.id == rhs.id
-    }
-
-    func hash(into hasher: inout Hasher) {
-        hasher.combine(id)
     }
 }
 
